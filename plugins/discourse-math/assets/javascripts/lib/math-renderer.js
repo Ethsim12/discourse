@@ -125,7 +125,7 @@ export function buildDiscourseMathOptions(siteSettings) {
   };
 }
 
-function buildMathJaxConfig(opts) {
+export function buildMathJaxConfig(opts) {
   const mathJaxBasePath = getMathJaxBasePath();
   const MathJaxInitConfig = {
     startup: {
@@ -138,7 +138,10 @@ function buildMathJaxConfig(opts) {
     svg: {},
     loader: {
       load: ["ui/safe"],
-      paths: { mathjax: getURLWithCDN(mathJaxBasePath) },
+      paths: {
+        mathjax: getURLWithCDN(mathJaxBasePath),
+        fonts: getURLWithCDN(`${mathJaxBasePath}/fonts`),
+      },
     },
     options: {
       menuOptions: { settings: {} },

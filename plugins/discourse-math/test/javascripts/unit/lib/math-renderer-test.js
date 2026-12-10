@@ -2,11 +2,26 @@ import { setupTest } from "ember-qunit";
 import { module, test } from "qunit";
 import {
   buildDiscourseMathOptions,
+  buildMathJaxConfig,
   renderKatex,
 } from "discourse/plugins/discourse-math/lib/math-renderer";
 
 module("Unit | Lib | math-renderer", function (hooks) {
   setupTest(hooks);
+
+  module("buildMathJaxConfig", function () {
+    for (const output of ["html", "svg"]) {
+      test(`loads dynamic fonts locally for ${output} output`, function (assert) {
+        const config = buildMathJaxConfig({ mathjax_output: output });
+
+        assert.strictEqual(
+          config.loader.paths.fonts,
+          `${config.loader.paths.mathjax}/fonts`,
+          "dynamic font components resolve within the bundled assets"
+        );
+      });
+    }
+  });
 
   module("renderKatex", function (nestedHooks) {
     nestedHooks.beforeEach(function () {
