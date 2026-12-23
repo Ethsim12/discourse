@@ -126,10 +126,14 @@ module DiscourseEvents
               include_occurrences: true,
               occurrences:
                 occurrences.map do |occurrence|
-                  {
+                  date = {
                     starts_at: format_time(event, occurrence[:starts_at]),
                     ends_at: format_time(event, occurrence[:ends_at]),
                   }
+                  date[:occurrence_key] = event.occurrence_key(
+                    occurrence[:starts_at],
+                  ) if event.recurring?
+                  date
                 end,
             ).as_json
           end

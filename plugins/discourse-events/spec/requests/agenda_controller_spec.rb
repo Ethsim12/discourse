@@ -8,6 +8,45 @@ RSpec.describe DiscourseEvents::EventsController do
   end
 
   describe "#agenda" do
+    it "serializes the occurrence key for each recurring agenda occurrence" do
+      event =
+        Fabricate(
+          :event,
+          original_starts_at: Time.utc(2026, 11, 27, 10),
+          original_ends_at: Time.utc(2026, 11, 27, 11),
+          recurrence: "every_week",
+        )
+
+      get "/discourse-post-event/events/agenda.json",
+          params: {
+            after: "2026-11-27",
+            before: "2026-12-12",
+            timezone: "UTC",
+          }
+
+      expect(response.status).to eq(200)
+
+      occurrences = response.parsed_body["events"].sole.fetch("occurrences")
+
+      expect(occurrences).to contain_exactly(
+        {
+          "starts_at" => "2026-11-27T10:00:00.000Z",
+          "ends_at" => "2026-11-27T11:00:00.000Z",
+          "occurrence_key" => event.occurrence_key(Time.utc(2026, 11, 27, 10)),
+        },
+        {
+          "starts_at" => "2026-12-04T10:00:00.000Z",
+          "ends_at" => "2026-12-04T11:00:00.000Z",
+          "occurrence_key" => event.occurrence_key(Time.utc(2026, 12, 4, 10)),
+        },
+        {
+          "starts_at" => "2026-12-11T10:00:00.000Z",
+          "ends_at" => "2026-12-11T11:00:00.000Z",
+          "occurrence_key" => event.occurrence_key(Time.utc(2026, 12, 11, 10)),
+        },
+      )
+    end
+
     it "rate limits anonymous requests per IP and signed-in requests per account" do
       RateLimiter.enable
       params = { after: "2026-01-01", before: "2027-01-01" }
@@ -135,7 +174,13 @@ RSpec.describe DiscourseEvents::EventsController do
       expect(response.status).to eq(200)
       expect(response.parsed_body["events"].map { |item| item["id"] }).to eq([event.id])
       expect(response.parsed_body["events"].first["occurrences"]).to eq(
-        [{ "starts_at" => "2026-11-23T00:00:00.000Z", "ends_at" => "2026-11-28T00:00:00.000Z" }],
+        [
+          {
+            "starts_at" => "2026-11-23T00:00:00.000Z",
+            "ends_at" => "2026-11-28T00:00:00.000Z",
+            "occurrence_key" => event.occurrence_key(Time.utc(2026, 11, 23)),
+          },
+        ],
       )
     end
 
@@ -173,10 +218,18 @@ RSpec.describe DiscourseEvents::EventsController do
           response.parsed_body["events"].to_h { |item| [item["id"], item["occurrences"]] },
         ).to eq(
           event.id => [
-            { "starts_at" => "2025-12-29T20:00:00.000Z", "ends_at" => "2026-01-03T20:00:00.000Z" },
+            {
+              "starts_at" => "2025-12-29T20:00:00.000Z",
+              "ends_at" => "2026-01-03T20:00:00.000Z",
+              "occurrence_key" => event.occurrence_key(Time.utc(2025, 12, 29, 20)),
+            },
           ],
           overnight.id => [
-            { "starts_at" => "2025-12-31T23:30:00.000Z", "ends_at" => "2026-01-01T00:30:00.000Z" },
+            {
+              "starts_at" => "2025-12-31T23:30:00.000Z",
+              "ends_at" => "2026-01-01T00:30:00.000Z",
+              "occurrence_key" => overnight.occurrence_key(Time.utc(2025, 12, 31, 23, 30)),
+            },
           ],
         )
       end
@@ -253,7 +306,13 @@ RSpec.describe DiscourseEvents::EventsController do
         expect(response.parsed_body["events"]).to contain_exactly(
           a_hash_including(
             "id" => events.last.id,
-            "occurrences" => [{ "starts_at" => "2025-12-31T23:30:00.000Z", "ends_at" => nil }],
+            "occurrences" => [
+              {
+                "starts_at" => "2025-12-31T23:30:00.000Z",
+                "ends_at" => nil,
+                "occurrence_key" => events.last.occurrence_key(Time.utc(2025, 12, 31, 23, 30)),
+              },
+            ],
           ),
         )
       end
